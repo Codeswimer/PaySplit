@@ -1,0 +1,26 @@
+-r requirements.txt
+bandit==1.9.4
+boolean.py==5.0
+CacheControl==0.15.0
+coverage==7.18.0
+cyclonedx-python-lib==11.14.0
+defusedxml==0.7.1
+filelock==4.3.3
+iniconfig==2.3.1
+license-expression==30.4.4
+msgpack==1.2.4
+packageurl-python==0.17.6
+pip-requirements-parser==32.0.1
+pip_api==0.0.35
+pip_audit==2.10.1
+platformdirs==4.14.9
+pluggy==1.7.0
+py-serializable==2.2.0
+pyparsing==3.3.3
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pytest-cov==7.1.0
+sortedcontainers==2.4.0
+stevedore==5.10.0
+tomli==2.5.0
+tomli_w==1.2.0

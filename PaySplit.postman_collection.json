@@ -1,0 +1,279 @@
+{
+  "info": {
+    "name": "PaySplit API — End-to-End Demo Collection",
+    "description": "Runs the documented flow: register, verify email, login, Dojah KYC + liveness, savings wallet, beneficiary, split rules, 600,000 NGN pay-in, dashboard, reconciliation, statement export, logout and the public payments config. Run the requests in order; each one stores the IDs and tokens the next request needs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "" },
+    { "key": "otp", "value": "" },
+    { "key": "walletId", "value": "" },
+    { "key": "beneficiaryId", "value": "" },
+    { "key": "paystackPublicKey", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "1. Register User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.sandbox_verification_otp) { pm.collectionVariables.set('otp', res.sandbox_verification_otp); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Adedapo\",\n  \"last_name\": \"Oluwaseun\",\n  \"email\": \"adedapo@example.com\",\n  \"password\": \"StrongPass123!\",\n  \"confirm_password\": \"StrongPass123!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/register"
+      }
+    },
+    {
+      "name": "2. Verify Email OTP",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"adedapo@example.com\",\n  \"code\": \"{{otp}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/verify-email"
+      }
+    },
+    {
+      "name": "3. Login & Save JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.access_token) { pm.collectionVariables.set('token', res.access_token); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"adedapo@example.com\",\n  \"password\": \"StrongPass123!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "4. Update Profile (country, phone, pay day)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"country\": \"NG\",\n  \"phone_number\": \"+2348012345678\",\n  \"expected_salary_day\": 25\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/profile"
+      }
+    },
+    {
+      "name": "5. Submit Nigerian NIN + Liveness KYC",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_type\": \"nin\",\n  \"id_number\": \"70123456789\",\n  \"selfie_base64\": \"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/kyc/verify"
+      }
+    },
+    {
+      "name": "6. Create Savings Wallet",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.id) { pm.collectionVariables.set('walletId', res.id); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Emergency & Savings\",\n  \"category\": \"Savings\",\n  \"target_amount_kobo\": 200000000\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/wallets"
+      }
+    },
+    {
+      "name": "7. Add Beneficiary (Mother)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.id) { pm.collectionVariables.set('beneficiaryId', res.id); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mother\",\n  \"category\": \"Family\",\n  \"bank_code\": \"001\",\n  \"bank_name\": \"Test Bank\",\n  \"account_number\": \"0123456789\",\n  \"narration\": \"Monthly family support\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/beneficiaries"
+      }
+    },
+    {
+      "name": "8. Create Split Rule — 10% to Mother (Priority 1)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"10% Allocation to Mother\",\n  \"destination_type\": \"beneficiary\",\n  \"destination_id\": \"{{beneficiaryId}}\",\n  \"allocation_method\": \"percentage\",\n  \"allocation_value\": 1000,\n  \"priority\": 1,\n  \"activate_immediately\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/split-rules"
+      }
+    },
+    {
+      "name": "9. Create Split Rule — Save 200,000 NGN (Priority 2)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Save 200,000 NGN\",\n  \"destination_type\": \"wallet\",\n  \"destination_id\": \"{{walletId}}\",\n  \"allocation_method\": \"fixed\",\n  \"allocation_value\": 20000000,\n  \"priority\": 2,\n  \"activate_immediately\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/split-rules"
+      }
+    },
+    {
+      "name": "10. Simulate 600,000 NGN Salary Pay-In & Auto-Split",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount_kobo\": 60000000,\n  \"idempotency_key\": \"payroll-dec-2026-001\",\n  \"auto_split\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/sandbox/simulate-salary-payin"
+      }
+    },
+    {
+      "name": "11. Dashboard Summary & Balances",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/v1/dashboard"
+      }
+    },
+    {
+      "name": "12. Reconcile Double-Entry Ledger",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/v1/ledger/reconcile"
+      }
+    },
+    {
+      "name": "13. Export CSV Statement",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/v1/statements/export?format=csv"
+      }
+    },
+    {
+      "name": "14. Logout (revoke tokens)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Logout invalidates every token for this user, so clear the saved one.",
+              "if (pm.response.code === 200) { pm.collectionVariables.set('token', ''); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/v1/auth/logout"
+      }
+    },
+    {
+      "name": "15. Payments Config (public Paystack key)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Unauthenticated on purpose: the publishable key is not a secret.",
+              "const res = pm.response.json();",
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('provider is paystack', () => pm.expect(res.provider).to.eql('paystack'));",
+              "if (res.public_key) { pm.collectionVariables.set('paystackPublicKey', res.public_key); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/payments/config"
+      }
+    }
+  ]
+}

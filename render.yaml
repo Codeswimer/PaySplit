@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: paysplit-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: sandbox
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOW_PROVIDER_MOCKS
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: PAYSTACK_PUBLIC_KEY
+        sync: false
+      - key: PAYSTACK_PREFERRED_BANK
+        value: "test-bank"
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: DOJAH_APP_ID
+        sync: false
+      - key: DOJAH_SECRET_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: "noreply@paysplit.app"
